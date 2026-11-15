@@ -87,7 +87,7 @@ targets() {
   windows-arm64            win-devvm on macOS/Parallels (native), or cross from an x64 Windows VM
   windows-x64              win-devvm on Linux/libvirt (native), or cross from the arm64 VM (MSVC)
   linux-arm64, linux-x64   Docker (native arch fast, other arch emulated), or a Linux VM
-  freebsd, openbsd         no ready VM — see INDEX.md "Gaps"
+  freebsd, openbsd         win-devvm bsd-vm.sh (QEMU guest, same CPU arch as the host)
 T
 }
 
@@ -113,8 +113,12 @@ recipe() {
             [[ "$OS" == Linux ]] && echo "This host is Linux $ARCH: native builds work directly; other distros via Docker/podman."
             have prlctl && echo "Parallels Linux VMs also exist here (prlctl list -a); cvm can run tasks in Linux sandboxes." ;;
         freebsd*|openbsd*|*bsd)
-            echo "No ready BSD VM. Options: QEMU guest (qemu-system-aarch64 with HVF on macOS / KVM on Linux) from the official VM image,"
-            echo "or Rust cross-compile (x86_64-unknown-freebsd target + a FreeBSD sysroot). cvm has an experimental bhyve driver (FreeBSD host only)." ;;
+            local g=freebsd; [[ "$1" == openbsd* ]] && g=openbsd
+            if wd="$(where win-devvm 2>/dev/null)"; then
+                echo "$wd/bsd-vm.sh $g provision        # once; QEMU guest, same CPU arch as this host ($ARCH)"
+                echo "$wd/bsd-vm.sh $g start | ssh [cmd] | push <local> <remote> | pull <remote> <local> | stop"
+                echo "  User dev, key-only SSH, passwordless $([[ $g == openbsd ]] && echo doas || echo sudo). Other CPU arch: cross-compile or use a host of that arch."
+            else echo "win-devvm not found: git clone git@github.com:bsommers/win-devvm.git ~/src/tools/win-devvm"; fi ;;
         *) echo "usage: build-tooling recipe <macos|windows-arm64|windows-x64|linux-arm64|linux-x64|freebsd|openbsd>" >&2; return 2 ;;
     esac
 }

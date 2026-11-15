@@ -31,6 +31,7 @@ The index lists each host and what it is for.
 - Tauri desktop app, all platforms: `grimalkin-1010/scripts/build-desktop.sh`
 - Rust CLI release archives: `bilterm/scripts/build-windows-vm.sh`, `build-release-mac-win.sh`
 - Windows guest control: `win-devvm/vm.sh start | wait | ssh | push | pull`
+- FreeBSD / OpenBSD guests: `win-devvm/bsd-vm.sh freebsd|openbsd provision | start | ssh | push | pull | stop`
 
 ## 4. Read "Known traps" in the index before a long build
 
