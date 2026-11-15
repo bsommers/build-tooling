@@ -1,0 +1,36 @@
+Host: Mac  (Darwin arm64)
+
+Toolchains
+  rust                   1.99.0, targets: aarch64-apple-darwin x86_64-apple-darwin 
+  node                   v26.13.0
+  go                     go1.27.3
+  xcode                  command line tools only (/Library/Developer/CommandLineTools)
+  codesign               0 valid identities found
+
+Containers and hypervisors
+  docker                 28.4.0 linux/arm64
+  parallels              prlctl version 27.0.3 (58680)
+  tart                   2.40.1
+  qemu                   QEMU emulator version 11.1.3
+  virtualbox             7.1.6r167084
+
+Virtual machines
+  parallels  stopped    Fedora 40 ARM64
+  parallels  suspended  Ubuntu 24.04 ARM64
+  parallels  running    Ubuntu 24.04.3 ARM64
+  parallels  stopped    Windows 11
+  parallels  suspended  Windows 11 (1)
+  parallels  suspended  garuda
+  parallels  stopped    omarchy
+  parallels  stopped    win-devvm
+  tart       stopped    cvm-ci-sonoma-golden
+  tart       running    cvm-ci-sonoma-job-20261108-105942
+  tart       stopped    cvm-ci-tahoe-golden
+  tart       running    cvm-ci-tahoe-job-20261106-133502
+
+Tooling checkouts
+  win-devvm              /Users/bill/src/tools/win-devvm
+  cvm                    /Users/bill/src/infra/cvm
+  bilterm                /Users/bill/src/tools/bilterm
+  gha-vm-runners         (not on this host)
+  build-tooling          /Users/bill/src/tools/build-tooling

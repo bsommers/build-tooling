@@ -1,0 +1,129 @@
+#!/usr/bin/env bash
+# build-tooling — find the cross-platform build tooling on this machine.
+#
+#   build-tooling probe            what this host can build with, detected live
+#   build-tooling targets          the build targets and which host/tool covers each
+#   build-tooling recipe <target>  how to build for a target from this host
+#   build-tooling where <name>     path of a tooling checkout (win-devvm, cvm, ...)
+#   build-tooling index            print the catalog (INDEX.md)
+#
+# Search roots for checkouts: $BUILD_TOOLING_ROOTS (colon-separated, default ~/src).
+set -uo pipefail
+
+SELF="$(python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "${BASH_SOURCE[0]}" 2>/dev/null || echo "${BASH_SOURCE[0]}")"
+REPO="$(cd "$(dirname "$SELF")/.." && pwd)"
+ROOTS="${BUILD_TOOLING_ROOTS:-$HOME/src}"
+OS="$(uname -s)"; ARCH="$(uname -m)"
+
+# name | relative path under a root | marker file that must exist
+CHECKOUTS='
+win-devvm|tools/win-devvm|vm.sh
+cvm|infra/cvm|cvm
+bilterm|tools/bilterm|scripts/build-windows-vm.sh
+gha-vm-runners|infra/gha-vm-runners|README.md
+build-tooling|tools/build-tooling|bin/build-tooling
+'
+
+have() { command -v "$1" >/dev/null 2>&1; }
+row() { printf '  %-22s %s\n' "$1" "$2"; }
+
+where() {
+    local want="$1" name rel marker root hit
+    while IFS='|' read -r name rel marker; do
+        [[ "$name" == "$want" ]] || continue
+        local IFS=:
+        for root in $ROOTS; do
+            [[ -e "$root/$rel/$marker" ]] && { echo "$root/$rel"; return 0; }
+        done
+        for root in $ROOTS; do      # moved checkout: search by directory name
+            hit="$(find "$root" -maxdepth 4 -type d -name "$want" -not -path '*/node_modules/*' 2>/dev/null | head -1)"
+            [[ -n "$hit" && -e "$hit/$marker" ]] && { echo "$hit"; return 0; }
+        done
+    done <<< "$CHECKOUTS"
+    echo "build-tooling: '$want' not found under $ROOTS" >&2; return 1
+}
+
+probe() {
+    echo "Host: $(hostname -s 2>/dev/null || hostname)  ($OS $ARCH)"
+    echo; echo "Toolchains"
+    have rustc && row rust "$(rustc -V | cut -d' ' -f2), targets: $(rustup target list --installed 2>/dev/null | tr '\n' ' ')"
+    have node && row node "$(node -v)"
+    have go && row go "$(go version | cut -d' ' -f3)"
+    have zig && row zig "$(zig version)"
+    if [[ "$OS" == Darwin ]]; then
+        if xcodebuild -version >/dev/null 2>&1; then row xcode "$(xcodebuild -version | head -1)"
+        else row xcode "command line tools only ($(xcode-select -p 2>/dev/null))"; fi
+        row codesign "$(security find-identity -v -p codesigning 2>/dev/null | tail -1 | sed 's/^ *//')"
+    fi
+    echo; echo "Containers and hypervisors"
+    if have docker; then
+        row docker "$(docker version -f '{{.Server.Version}} {{.Server.Os}}/{{.Server.Arch}}' 2>/dev/null || echo 'installed, daemon not running')"
+    fi
+    have podman && row podman "$(podman --version 2>/dev/null)"
+    have prlctl && row parallels "$(prlctl --version 2>/dev/null)"
+    have tart && row tart "$(tart --version 2>/dev/null)"
+    have virsh && row libvirt "$(virsh --version 2>/dev/null)"
+    [[ -e /dev/kvm ]] && row kvm "/dev/kvm present"
+    have qemu-system-x86_64 && row qemu "$(qemu-system-x86_64 --version | head -1)"
+    have VBoxManage && row virtualbox "$(VBoxManage --version 2>/dev/null | tail -1)"
+    have vmrun && row vmware "vmrun present"
+    have bhyve && row bhyve "present"
+    echo; echo "Virtual machines"
+    have prlctl && prlctl list -a 2>/dev/null | awk 'NR>1{ $1=""; st=$2; $2=""; $3=""; sub(/^ +/,""); printf "  parallels  %-10s %s\n", st, $0 }'
+    have tart && tart list 2>/dev/null | awk 'NR>1 && $1=="local"{ printf "  tart       %-10s %s\n", $NF, $2 }'
+    have virsh && virsh -c qemu:///session list --all 2>/dev/null | awk 'NR>2 && NF{ printf "  libvirt    %-10s %s\n", $3, $2 }'
+    have VBoxManage && VBoxManage list vms 2>/dev/null | awk '{ printf "  virtualbox %-10s %s\n", "-", $0 }'
+    echo; echo "Tooling checkouts"
+    local name rel marker p
+    while IFS='|' read -r name rel marker; do
+        [[ -n "$name" ]] || continue
+        p="$(where "$name" 2>/dev/null)" && row "$name" "$p" || row "$name" "(not on this host)"
+    done <<< "$CHECKOUTS"
+}
+
+targets() {
+    cat <<'T'
+  macos-arm64, macos-x64   macOS host: Rust targets aarch64/x86_64-apple-darwin (universal with lipo)
+  windows-arm64            win-devvm on macOS/Parallels (native), or cross from an x64 Windows VM
+  windows-x64              win-devvm on Linux/libvirt (native), or cross from the arm64 VM (MSVC)
+  linux-arm64, linux-x64   Docker (native arch fast, other arch emulated), or a Linux VM
+  freebsd, openbsd         no ready VM — see INDEX.md "Gaps"
+T
+}
+
+recipe() {
+    local wd
+    case "${1:-}" in
+        macos*|mac)
+            [[ "$OS" == Darwin ]] && echo "This host. rustup target add aarch64-apple-darwin x86_64-apple-darwin; build both, lipo -create (Tauri: --target universal-apple-darwin). Unsigned unless a Developer ID is installed." \
+                || echo "Needs a macOS host (bigmac): ssh there, or use a Tart macOS VM on it (tart list; cvm ci/macos-tart-runner.sh)." ;;
+        windows*)
+            if wd="$(where win-devvm 2>/dev/null)"; then
+                echo "win-devvm at $wd"
+                echo "  $wd/vm.sh start && $wd/vm.sh wait     # until 'tools: DONE'"
+                echo "  $wd/vm.sh push <src.tgz> src.tgz; $wd/vm.sh ssh '<build command>'; $wd/vm.sh pull <out> <local>"
+                [[ "$OS" == Darwin ]] && echo "  Guest is Windows 11 ARM64 (Parallels); MSVC has x64 + ARM64, so 'rustup target add x86_64-pc-windows-msvc' cross-builds x64." \
+                    || echo "  Guest is Windows 11 x64 (libvirt/KVM); MSVC has x64 + ARM64, so 'rustup target add aarch64-pc-windows-msvc' cross-builds ARM64."
+                echo "  Worked example: bilterm scripts/build-windows-vm.sh; grimalkin-1010 scripts/build-desktop.sh windows"
+            else echo "win-devvm not found: git clone git@github.com:bsommers/win-devvm.git ~/src/tools/win-devvm && ./provision.sh"; fi ;;
+        linux*)
+            echo "Docker: docker run --platform linux/arm64|linux/amd64 (the non-native arch is emulated and slow for Rust)."
+            echo "  On a locked/SSH macOS session, pulls fail on the keychain: use a DOCKER_CONFIG with a no-op credential helper"
+            echo "  (see grimalkin-1010 scripts/build-desktop.sh build_linux)."
+            [[ "$OS" == Linux ]] && echo "This host is Linux $ARCH: native builds work directly; other distros via Docker/podman."
+            have prlctl && echo "Parallels Linux VMs also exist here (prlctl list -a); cvm can run tasks in Linux sandboxes." ;;
+        freebsd*|openbsd*|*bsd)
+            echo "No ready BSD VM. Options: QEMU guest (qemu-system-aarch64 with HVF on macOS / KVM on Linux) from the official VM image,"
+            echo "or Rust cross-compile (x86_64-unknown-freebsd target + a FreeBSD sysroot). cvm has an experimental bhyve driver (FreeBSD host only)." ;;
+        *) echo "usage: build-tooling recipe <macos|windows-arm64|windows-x64|linux-arm64|linux-x64|freebsd|openbsd>" >&2; return 2 ;;
+    esac
+}
+
+case "${1:-}" in
+    probe) probe ;;
+    targets) targets ;;
+    recipe) recipe "${2:-}" ;;
+    where) where "${2:?usage: build-tooling where <name>}" ;;
+    index) cat "$REPO/INDEX.md" ;;
+    *) sed -n '2,10p' "$SELF" | sed 's/^# \{0,1\}//'; exit 2 ;;
+esac
