@@ -4,7 +4,7 @@ Where the cross-platform build tooling lives, what each piece can build, and wha
 Run `build-tooling probe` for the live state of the machine you are on; this file is the
 map, and `hosts/` holds the last probe of each machine.
 
-Last surveyed: 2026-11-14, from `bigmac`.
+Last surveyed: 2026-11-19, from `bigmac`.
 
 ## Hosts
 
@@ -39,6 +39,11 @@ already on bigmac; from another machine, check `~/.ssh/known_hosts` first.
 | `grimalkin-1010` build scripts | `~/src/fun/scripts` | `github.com/bsommers/grimalkin-1010` (private) | Worked example for a Tauri desktop app: `build-desktop.sh mac|linux-arm64|linux-x64|windows`, `desktop/Dockerfile.linux`, `desktop/windows-build.ps1` |
 | `gha-vm-runners` | not cloned on bigmac | `github.com/bsommers/gha-vm-runners` (private) | GitHub Actions self-hosted runners inside a disposable KVM guest (Linux hosts) |
 | `gitlab`, `prox-k8s` | `~/src/infra/gitlab`, `~/src/infra/prox-k8s` | `github.com/bsommers/…` | Proxmox / VirtualBox VM provisioning (GitLab CE server, Kubernetes cluster). Infrastructure, not build hosts |
+| `blender-swarm-kit` | `~/src/tools/blender-swarm-kit` | `github.com/bsommers/blender-swarm-kit` (public) | Reusable interactive Blender 5.0+ GUI IPC bridge (`blender_ipc/live_bridge.py` + sandbox-safe `ipc_client.py`), Collapsible Live Gantt Mission Control Tracker (`gantt_tracker/`), pure-Python binary STL watertightness / 2-manifold / Euler χ / bilateral symmetry QA (`mesh_qa/stl_verify.py`, `symmetry_repair.py`, `multiview_calibrate.py`), zero-dep WebGL STL viewer (`stl_viewer/`), and drop-in `rules/web-tracker-gantt.md`. Extracted from `bsommers/dumb-bunny` |
+| `swarm-tracker` | `~/src/tools/swarm-tracker` | `github.com/bsommers/swarm-tracker` | Dependency-free Node 18+ parallel agent swarm progress protocol (`bin/track.mjs`, `bin/swarm-plan.mjs`) and SSE live dashboard (`dashboard/server.mjs`, top collapsible Live Gantt timeline, agent cards, feed, checks, LOC, gallery) |
+| `build-tracker` | `~/src/tools/build-tracker` | `github.com/bsommers/build-tracker` | Tiny stdlib-only Python live build tracker (`track.py`, `serve.py`) with `O_EXCL` concurrent writer locks and a top collapsible Live Build Gantt chart (`index.html`) |
+| `game-factory` | `~/src/tools/game-factory` | `github.com/bsommers/game-factory` | Reusable swarm-driven game & 3D asset factory: Godot test/screenshot/export scripts, `swarm/` live Gantt tracker, `tools/blender_ipc/` interactive Blender 5.0+ IPC bridge, `tools/print/stl_verify.py` print QA, and `docs/LEARNINGS.md` |
+| `dumb-bunny` worked example | `/Volumes/mini-m4-2tb/src/3D/dumb-bunny` | `github.com/bsommers/dumb-bunny` (public) | Worked example of 4-view photo-to-3D reconstruction with live Blender 5.0 GUI sculpting via IPC, right-to-left facial symmetry repair, watertight STL QA, live Gantt web tracker, and GitHub Pages interactive WebGL showcase |
 
 ## Installed on bigmac
 
@@ -48,6 +53,7 @@ already on bigmac; from another machine, check `~/.ssh/known_hosts` first.
 | Node / npm | 26.13.0 | `/opt/homebrew/bin` |
 | Go | 1.27.3 | `/opt/homebrew/bin` |
 | Xcode | command line tools only (no full Xcode, no `xcodebuild`) | `/Library/Developer/CommandLineTools` |
+| Blender | 5.0.1 (GUI driven via `blender-swarm-kit/blender_ipc`) | `/Applications/Blender.app/Contents/MacOS/Blender` |
 | Code signing | no identities installed: macOS builds are ad-hoc signed, not notarised | — |
 | Docker | Docker Desktop 28.4.0, `linux/arm64` native, `linux/amd64` emulated | `~/.rd/bin/docker` (Rancher Desktop CLI) |
 | Parallels Desktop | 27.0.3, Standard edition (4 vCPU / 8 GB per VM; `prlctl` cannot create/start/stop) | `/usr/local/bin/prlctl` |
@@ -79,6 +85,7 @@ Parallels — `win-devvm` (the build VM), `Windows 11`, `Windows 11 (1)`, `Ubunt
   (WebGL at 10–20 fps): check that frames are drawn, not how fast.
 - **Editing a Bash script while it runs** makes the running copy fail with a bogus syntax error.
 - **Parallels Standard**: use `win-devvm/vm.sh`, not `prlctl`, to start and stop VMs.
+- **Blender 5.0.1 inside macOS Seatbelt sandbox** crashes immediately (`blender.crash.txt` on Metal/WindowServer). Launch Blender once outside the sandbox with `blender-swarm-kit/blender_ipc/live_bridge.py`, then drive it from sandboxed agents via `ipc_client.py` (file-based atomic JSON IPC). Note Blender 5.0 API changes: `bpy.ops.wm.obj_export`, `bpy.ops.wm.stl_export(..., global_scale=1000.0)`, `Principled BSDF` socket renames (`Specular IOR Level`, `Sheen Weight`, `Coat Weight`), and removal of `mesh.use_auto_smooth`.
 
 ## Gaps
 

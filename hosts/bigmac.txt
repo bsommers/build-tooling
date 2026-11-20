@@ -2,8 +2,8 @@ Host: Mac  (Darwin arm64)
 
 Toolchains
   rust                   1.99.0, targets: aarch64-apple-darwin x86_64-apple-darwin 
-  node                   v26.13.0
-  go                     go1.27.3
+  node                   v26.13.1
+  go                     go1.27.4
   xcode                  command line tools only (/Library/Developer/CommandLineTools)
   codesign               0 valid identities found
 
@@ -17,16 +17,16 @@ Containers and hypervisors
 Virtual machines
   parallels  stopped    Fedora 40 ARM64
   parallels  suspended  Ubuntu 24.04 ARM64
-  parallels  running    Ubuntu 24.04.3 ARM64
+  parallels  stopped    Ubuntu 24.04.3 ARM64
   parallels  stopped    Windows 11
   parallels  suspended  Windows 11 (1)
   parallels  suspended  garuda
   parallels  stopped    omarchy
-  parallels  stopped    win-devvm
+  parallels  suspended  win-devvm
   tart       stopped    cvm-ci-sonoma-golden
-  tart       running    cvm-ci-sonoma-job-20261108-105942
+  tart       running    cvm-ci-sonoma-job-20261119-055547
   tart       stopped    cvm-ci-tahoe-golden
-  tart       running    cvm-ci-tahoe-job-20261106-133502
+  tart       running    cvm-ci-tahoe-job-20261119-055515
 
 Tooling checkouts
   win-devvm              /Users/bill/src/tools/win-devvm
@@ -34,3 +34,7 @@ Tooling checkouts
   bilterm                /Users/bill/src/tools/bilterm
   gha-vm-runners         (not on this host)
   build-tooling          /Users/bill/src/tools/build-tooling
+  blender-swarm-kit      /Users/bill/src/tools/blender-swarm-kit
+  swarm-tracker          /Users/bill/src/tools/swarm-tracker
+  build-tracker          /Users/bill/src/tools/build-tracker
+  game-factory           /Users/bill/src/tools/game-factory

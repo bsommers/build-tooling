@@ -22,6 +22,10 @@ cvm|infra/cvm|cvm
 bilterm|tools/bilterm|scripts/build-windows-vm.sh
 gha-vm-runners|infra/gha-vm-runners|README.md
 build-tooling|tools/build-tooling|bin/build-tooling
+blender-swarm-kit|tools/blender-swarm-kit|blender_ipc/live_bridge.py
+swarm-tracker|tools/swarm-tracker|dashboard/server.mjs
+build-tracker|tools/build-tracker|track.py
+game-factory|tools/game-factory|bin/factory
 '
 
 have() { command -v "$1" >/dev/null 2>&1; }

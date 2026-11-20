@@ -12,7 +12,7 @@ The build hosts, VMs and scripts already exist. Find them before installing or i
 ```bash
 build-tooling probe             # what THIS host has, detected live (toolchains, hypervisors, VMs, checkouts)
 build-tooling recipe <target>   # macos | windows-arm64 | windows-x64 | linux-arm64 | linux-x64 | freebsd | openbsd
-build-tooling where win-devvm   # path of a tooling checkout (win-devvm, cvm, bilterm, gha-vm-runners)
+build-tooling where win-devvm   # path of a tooling checkout (win-devvm, cvm, bilterm, gha-vm-runners, blender-swarm-kit, swarm-tracker, build-tracker, game-factory)
 build-tooling index             # the full catalog: hosts, target → tool table, traps, gaps
 ```
 
@@ -32,6 +32,8 @@ The index lists each host and what it is for.
 - Rust CLI release archives: `bilterm/scripts/build-windows-vm.sh`, `build-release-mac-win.sh`
 - Windows guest control: `win-devvm/vm.sh start | wait | ssh | push | pull`
 - FreeBSD / OpenBSD guests: `win-devvm/bsd-vm.sh freebsd|openbsd provision | start | ssh | push | pull | stop`
+- Live Blender 5.0 GUI IPC, Gantt web tracker & binary STL QA: `blender-swarm-kit` (`blender_ipc/`, `gantt_tracker/`, `mesh_qa/`, `stl_viewer/`)
+- Parallel agent swarm & build dashboards: `swarm-tracker` (Node SSE + collapsible Gantt), `build-tracker` (Python stdlib + collapsible Gantt), `game-factory` (Godot + Blender + swarm)
 
 ## 4. Read "Known traps" in the index before a long build
 
