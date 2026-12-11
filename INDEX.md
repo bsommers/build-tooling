@@ -26,7 +26,7 @@ already on bigmac; from another machine, check `~/.ssh/known_hosts` first.
 | Windows x64 | Same VM, cross-compiling with the x64 MSVC tools; or `win-devvm` on a Linux host (libvirt/KVM, native x64) | bigmac, or a Linux host | Built by cross-compile on bigmac, 2026-11-14. Not run |
 | Linux arm64 | Docker (`--platform linux/arm64`, native speed on bigmac) | bigmac | Yes — built and run under Xvfb, grimalkin-1010, 2026-11-14 |
 | Linux x86_64 | Docker (`--platform linux/amd64`, emulated on bigmac: slow for Rust); natively on a Linux x64 host | bigmac / Linux host | Yes for `.deb`/`.rpm` — built and run under Xvfb, 2026-11-14. AppImage fails under emulation (`linuxdeploy`) |
-| macOS in a clean VM | Tart (`cvm-ci-sonoma-golden`, `cvm-ci-tahoe-golden`, Cirrus base images) | bigmac; driver in `~/src/infra/cvm/ci/macos-tart-runner.sh` | Used by cvm CI |
+| macOS in a clean VM | Tart (`cvm-ci-sonoma-golden`, `cvm-ci-tahoe-golden`, Cirrus base images) | bigmac; checkout `~/src/ai/projects/cvm` | Used by cvm CI |
 | FreeBSD, OpenBSD (arm64 on bigmac) | `win-devvm/bsd-vm.sh freebsd|openbsd` — QEMU guests, SSH on `127.0.0.1:2230` / `2231` | `~/src/tools/win-devvm` on bigmac; state in `~/vms/freebsd-devvm`, `~/vms/openbsd-devvm` | Yes — FreeBSD 15.1 and OpenBSD 8.0 provisioned and reached over SSH, 2026-11-14. amd64 path untested |
 
 ## Tooling checkouts
@@ -34,7 +34,7 @@ already on bigmac; from another machine, check `~/.ssh/known_hosts` first.
 | Name | Path on bigmac | Remote | What it is |
 |---|---|---|---|
 | `win-devvm` | `~/src/tools/win-devvm` | `github.com/bsommers/win-devvm` (public) | Unattended Windows 11 dev VM: Parallels on Apple Silicon (ARM64 guest), libvirt/KVM on Linux (x64 guest). `provision.sh` builds it; `vm.sh start/stop/status/wait/ssh/push/pull` drives it. Also `bsd-vm.sh freebsd|openbsd provision|start|stop|ssh|push|pull` for BSD guests on QEMU. Guest has VS Build Tools (x64 + ARM64 MSVC), rustup, Node, Python, Git, gh, CMake. SSH key `~/.ssh/id_windevvm`; state in `~/vms/win-devvm`; bundle in `~/Parallels/win-devvm.pvm` |
-| `cvm` | `~/src/infra/cvm` | `github.com/bsommers/cvm` (private) | Sandbox runner for coding agents over 12 backends (Docker, Podman, Seatbelt, Tart/apple_vz, KVM, Firecracker, Cloud Hypervisor, VirtualBox, VMware; experimental bhyve, Hyper-V, Proxmox). `ci/macos-tart-runner.sh` runs jobs in macOS Tart VMs; `infra/labs/` has bhyve / Hyper-V / Proxmox provisioning scripts |
+| `cvm` | `~/src/ai/projects/cvm` | `github.com/bsommers/cvm` (private) | Sandbox runner for coding agents. The command is `cvm` at the repo root. `infra/labs/` has bhyve / Hyper-V / Proxmox provisioning scripts. If the checkout is missing, clone `github.com/bsommers/cvm` to `~/src/ai/projects/cvm`. |
 | `bilterm` build scripts | `~/src/tools/bilterm/scripts` | `github.com/bsommers/bilterm` | Worked example of release builds for a Rust CLI: `build-windows-vm.sh` (drives win-devvm over SSH with a git bundle), `build-release-mac-win.sh`, `build-binaries.sh`, `build-release-assets.sh` |
 | `grimalkin-1010` build scripts | `~/src/fun/scripts` | `github.com/bsommers/grimalkin-1010` (private) | Worked example for a Tauri desktop app: `build-desktop.sh mac|linux-arm64|linux-x64|windows`, `desktop/Dockerfile.linux`, `desktop/windows-build.ps1` |
 | `gha-vm-runners` | not cloned on bigmac | `github.com/bsommers/gha-vm-runners` (private) | GitHub Actions self-hosted runners inside a disposable KVM guest (Linux hosts) |

@@ -15,10 +15,10 @@ REPO="$(cd "$(dirname "$SELF")/.." && pwd)"
 ROOTS="${BUILD_TOOLING_ROOTS:-$HOME/src}"
 OS="$(uname -s)"; ARCH="$(uname -m)"
 
-# name | relative path under a root | marker file that must exist
+# name | relative path under a root | marker file | git remote (stable address)
 CHECKOUTS='
 win-devvm|tools/win-devvm|vm.sh
-cvm|infra/cvm|cvm
+cvm|ai/projects/cvm|cvm|github.com/bsommers/cvm
 bilterm|tools/bilterm|scripts/build-windows-vm.sh
 gha-vm-runners|infra/gha-vm-runners|README.md
 build-tooling|tools/build-tooling|bin/build-tooling
@@ -32,17 +32,29 @@ have() { command -v "$1" >/dev/null 2>&1; }
 row() { printf '  %-22s %s\n' "$1" "$2"; }
 
 where() {
-    local want="$1" name rel marker root hit
-    while IFS='|' read -r name rel marker; do
+    local want="$1" name rel marker remote root hit found="" live=""
+    while IFS='|' read -r name rel marker remote; do
         [[ "$name" == "$want" ]] || continue
         local IFS=:
         for root in $ROOTS; do
-            [[ -e "$root/$rel/$marker" ]] && { echo "$root/$rel"; return 0; }
+            [[ -e "$root/$rel/$marker" ]] && { found="$root/$rel"; break; }
         done
-        for root in $ROOTS; do      # moved checkout: search by directory name
-            hit="$(find "$root" -maxdepth 4 -type d -name "$want" -not -path '*/node_modules/*' 2>/dev/null | head -1)"
-            [[ -n "$hit" && -e "$hit/$marker" ]] && { echo "$hit"; return 0; }
-        done
+        if [[ -z "$found" ]]; then
+            for root in $ROOTS; do      # moved checkout: search by directory name
+                hit="$(find "$root" -maxdepth 4 -type d -name "$want" -not -path '*/node_modules/*' 2>/dev/null | head -1)"
+                [[ -n "$hit" && -e "$hit/$marker" ]] && { found="$hit"; break; }
+            done
+        fi
+        if [[ -n "$found" ]]; then
+            echo "$found"
+            live="$(git -C "$found" remote get-url origin 2>/dev/null || true)"
+            [[ -n "$live" ]] && remote="$live"
+            [[ -n "$remote" ]] && echo "remote: $remote" >&2
+            return 0
+        fi
+        echo "build-tooling: '$want' not found under $ROOTS" >&2
+        [[ -n "$remote" ]] && echo "remote: $remote" >&2
+        return 1
     done <<< "$CHECKOUTS"
     echo "build-tooling: '$want' not found under $ROOTS" >&2; return 1
 }
@@ -79,7 +91,7 @@ probe() {
     have VBoxManage && VBoxManage list vms 2>/dev/null | awk '{ printf "  virtualbox %-10s %s\n", "-", $0 }'
     echo; echo "Tooling checkouts"
     local name rel marker p
-    while IFS='|' read -r name rel marker; do
+    while IFS='|' read -r name rel marker remote; do
         [[ -n "$name" ]] || continue
         p="$(where "$name" 2>/dev/null)" && row "$name" "$p" || row "$name" "(not on this host)"
     done <<< "$CHECKOUTS"
